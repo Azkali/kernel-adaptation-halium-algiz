@@ -45,7 +45,7 @@
 
 %define ramdisk ramdisk-algiz.img
 
-%define build_dtboimg 1
+%define build_dtboimage 1
 
 # Build and pick-up the following devicetrees
 ##define devicetrees
