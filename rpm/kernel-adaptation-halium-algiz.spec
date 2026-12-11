@@ -6,33 +6,26 @@
 
 %define kcflags "KCFLAGS="
 
-#Compiler to use
-%define makeopts LLVM=1 LLVM_IAS=1 V=1
+# Compiler to use. SailfishOS has no lld, so link with GNU ld
+%define makeopts LLVM=1 LLVM_IAS=1 LD=ld.bfd HOSTLD=ld.bfd
 %define clangtriple aarch64-linux-gnu-
 %define crosscompile aarch64-linux-gnu-
 %define crosscompile32 arm-linux-androideabi-
-%define hostldflags "-fuse-ld=lld --rtlib=compiler-rt"
-
-#Compiler to use
-##define compiler CC=clang
-##define compileropts CLANG_TRIPLE=aarch64-linux-gnu-
-%define compiler %{nil}
-%define compileropts %{nil}
-
-# Crossbuild toolchain to use
-#define crossbuild aarch64
 
 # RPM target architecture, remove to leave it unaffected
 # You should have a good reason to change the target architecture
 # (like building on aarch64 targeting an armv7hl repository)
 %define device_target_cpu aarch64
 
-# Defconfig to pick-up
-%define extra_config sfos-algiz_defconfig
-%define defconfig %{extra_config} halium.config
+# GKI android15-6.6 with the mt6877 config from the device module tree,
+# merged the same way as the UBports port
+%define defconfig gki_defconfig
+%define kernel_config_fragments kernel_device_modules-6.6/arch/arm64/configs/mgk_64_k66_defconfig kernel_device_modules-6.6/kernel/configs/mt6877_overlay.config kernel_device_modules-6.6/kernel/configs/sign.config linux/arch/arm64/configs/halium.config
+%define kernel_env KCONFIG_EXT_PREFIX=../kernel_device_modules-6.6/ DEVICE_MODULES_REL_DIR=../kernel_device_modules-6.6 DEVICE_MODULES_PATH='$(srctree)/$(DEVICE_MODULES_REL_DIR)' DEVCIE_MODULES_INCLUDE='-I$(DEVICE_MODULES_PATH)/include' TARGET_BUILD_VARIANT=userdebug
 
-# Linux kernel source directory
+# Linux kernel source directory, objects next to it for the module trees
 %define source_directory linux
+%define out_directory out
 
 # Build modules
 %define build_modules 1
@@ -43,33 +36,27 @@
 # Apply Patches
 %define apply_patches 1
 
-
-%define build_dtboimage 1
-
-# Build and pick-up the following devicetrees
-##define devicetrees
-
 #Device Info
-
-%define deviceinfo_dtb mediatek/mt6877.dtb
-%define deviceinfo_flash_pagesize 2048
-%define deviceinfo_flash_offset_base 0x00000000
+%define deviceinfo_kernel_cmdline bootopt=64S3,32N2,64N2 androidboot.serialconsole=0 systempart=/dev/mapper/system
+%define deviceinfo_bootimg_prebuilt_dtb volla-algiz.dtb
+%define deviceinfo_ramdisk_compression gzip
+%define deviceinfo_flash_pagesize 4096
+%define deviceinfo_flash_offset_base 0x0
 %define deviceinfo_flash_offset_kernel 0x40080000
 %define deviceinfo_flash_offset_ramdisk 0x51100000
-%define deviceinfo_flash_offset_second 0x00000000
 %define deviceinfo_flash_offset_tags 0x47c80000
 %define deviceinfo_flash_offset_dtb 0x47c80000
-%define deviceinfo_kernel_cmdline bootopt=64S3,32N2,64N2 systempart=/dev/mapper/system binder.global_pid_lookups=0 init=/init
-%define deviceinfo_bootimg_os_version 13
-%define deviceinfo_bootimg_os_patch_level 2024-07
-%define deviceinfo_bootimg_header_version 2
-%define deviceinfo_bootimg_partition_size 41943040
-%define deviceinfo_rootfs_image_sector_size 4096
 %define deviceinfo_bootimg_qcdt false
-%define deviceinfo_bootimg_append_vbmeta false
-%define deviceinfo_dtbo mediatek/zahedan.dtbo
+%define deviceinfo_bootimg_header_version 4
+%define deviceinfo_bootimg_has_init_boot_partition true
+%define deviceinfo_bootimg_partition_size 41943040
+%define deviceinfo_bootimg_os_version 16
+%define deviceinfo_bootimg_os_patch_level 2026-07
+%define deviceinfo_rootfs_image_sector_size 4096
+%define deviceinfo_halium_version 15
+%define deviceinfo_kernel_disable_modules false
 
-Version:        4.19.325
-Release:        2
+Version:        6.6.138
+Release:        1
 
 %include kernel-adaptation-simplified/kernel-adaptation-simplified.inc
