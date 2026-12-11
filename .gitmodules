@@ -12,3 +12,7 @@
 	path = kernel_device_modules-6.6
 	url = https://gitlab.com/ubports/porting/reference-device-ports/halium13/volla-phone-quintus/kernel-volla-mt6877-device-modules.git
 	branch = halium-16.0
+[submodule "vendor/mediatek/kernel_modules"]
+	path = vendor/mediatek/kernel_modules
+	url = https://gitlab.com/ubports/porting/reference-device-ports/halium13/volla-phone-quintus/kernel-volla-mt6877-modules.git
+	branch = halium-16.0

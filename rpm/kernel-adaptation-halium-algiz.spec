@@ -30,11 +30,18 @@
 # Build modules
 %define build_modules 1
 
+# Device and MediaTek module trees, in dependency order. The wlan, bt and
+# fm trees are the per-chip flavour dirs, their parents build every chip.
+%define kernel_external_modules kernel_device_modules-6.6 vendor/mediatek/kernel_modules/connectivity/conninfra vendor/mediatek/kernel_modules/connectivity/connfem vendor/mediatek/kernel_modules/connectivity/wlan/adaptor/build/connac2x vendor/mediatek/kernel_modules/connectivity/wlan/core/gen4m/build/connac2x/6877 vendor/mediatek/kernel_modules/connectivity/bt/mt66xx/6877 vendor/mediatek/kernel_modules/connectivity/fmradio/Build/connac2x vendor/mediatek/kernel_modules/connectivity/gps/data_link/plat/v030 vendor/mediatek/kernel_modules/gpu vendor/mediatek/kernel_modules/fpsgo_cus vendor/mediatek/kernel_modules/sched_cus
+%define kernel_modules_list kernel-modules.list
+
 # Build Image
 %define build_Image 1
 
 # Apply Patches
 %define apply_patches 1
+
+%define build_vendor_boot 1
 
 #Device Info
 %define deviceinfo_kernel_cmdline bootopt=64S3,32N2,64N2 androidboot.serialconsole=0 systempart=/dev/mapper/system
