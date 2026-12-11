@@ -3,7 +3,7 @@
 	url = https://gitlab.com/ubports/porting/community-ports/android12/generic/kernel-android-common.git
 	branch = android15-6.6-halium
 [submodule "kernel-adaptation-simplified"]
-	url = https://github.com/HelloVolla/kernel-adaptation-simplified.git
+	url = https://github.com/Azkali/kernel-adaptation-simplified.git
 	path = kernel-adaptation-simplified
 [submodule "tools/droidboot_map_to_dm"]
 	path = tools/droidboot_map_to_dm
