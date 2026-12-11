@@ -20,6 +20,14 @@ SD-less, file-backed algiz layout.
   The delta from the stock script is tracked in
   `../ramdisk-patches/abm-multiboot-halium.patch` for review/upstream.
 
+  It also carries the GKI bits the Halium 16 layout needs before the
+  rootfs can be found (same as kernel-adaptation-halium-ansuz):
+    - loads the vendor_boot modules listed in `/lib/modules/modules.load`
+      (UFS, mtu3, dm, ...) with kmod, before local-premount and the ABM
+      mapping look for block devices,
+    - reads `androidboot.slot_suffix` from `/proc/bootconfig`, falling back
+      to the cmdline and then `_a`.
+
 - `bin/droidboot_map_to_dm` — static aarch64 build of
   Android-Boot-Manager/droidboot_map_to_dm, vendored as the submodule
   `tools/droidboot_map_to_dm` (converts an uncrypt `.map` to a dm-linear

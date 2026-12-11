@@ -164,7 +164,7 @@ mount_android_partitions() {
 	tell_kmsg "checking fstab $fstab for additional mount points"
 
 	# On systems with A/B partition layout, current slot is provided via cmdline parameter.
-	ab_slot_suffix=$(grep -o 'androidboot\.slot_suffix=..' /proc/cmdline | tail -1 | cut -d "=" -f2)
+	ab_slot_suffix=$(get_slot_suffix)
 	[ ! -z "$ab_slot_suffix" ] && tell_kmsg "A/B slot system detected! Slot suffix is $ab_slot_suffix"
 
 	cat ${fstab} | while read line; do
@@ -421,21 +421,51 @@ mount_kernel_modules() {
 	[ -e ${rootmnt}/android/system/lib/modules ] && mount --bind ${rootmnt}/android/system/lib/modules ${rootmnt}/lib/modules
 }
 
+get_slot_suffix() {
+	# GKI bootloaders pass androidboot.* through bootconfig, older ones
+	# through the kernel cmdline
+	suffix=""
+	if [ -e /proc/bootconfig ]; then
+		suffix=$(grep -o 'androidboot\.slot_suffix = ".."' /proc/bootconfig | cut -d '"' -f2)
+	fi
+	if [ -z "$suffix" ]; then
+		suffix=$(grep -o 'androidboot\.slot_suffix=..' /proc/cmdline | tail -1 | cut -d "=" -f2)
+	fi
+	echo "$suffix"
+}
+
 load_kernel_modules() {
-	mkdir -p /lib/modules
-	cd /lib/modules
-	ln -sf /lib/modules "/lib/modules/$(uname -r)"
+	# vendor_boot ships its modules flat in /lib/modules
+	[ -f /lib/modules/modules.load ] || return
 
-	tell_kmsg "Loading kernel modules from $(pwd)"
+	kver=$(uname -r)
+	if [ ! -e "/lib/modules/${kver}" ]; then
+		# modprobe expects modules to be in a kernel release subfolder
+		mv /lib/modules "/lib/${kver}"
+		mkdir /lib/modules
+		mv "/lib/${kver}" "/lib/modules/${kver}"
+	fi
 
-	cat modules.load | while read line; do
+	tell_kmsg "Loading kernel modules from /lib/modules/${kver}"
+
+	mkdir -p /etc/modprobe.d
+	if [ -f "/lib/modules/${kver}/modules.blocklist" ]; then
+		sed -e 's/blocklist/blacklist/g' "/lib/modules/${kver}/modules.blocklist" >> /etc/modprobe.d/blacklist.conf
+	fi
+
+	# Prefer kmod to the busybox applets
+	ln -sf /bin/kmod /sbin/depmod
+	ln -sf /bin/kmod /sbin/insmod
+	/sbin/depmod -a
+
+	export MODPROBE_OPTIONS="-vb"
+	while read -r line; do
 		set -- $line
-		# Skip commented entries
-		[ "$1" = "#" ] && continue
-		modprobe -a "$1"
-	done
+		[ -z "$1" ] || [ "$1" = "#" ] && continue
+		/sbin/modprobe "$(basename "$1" .ko)" > /dev/kmsg 2>&1
+	done < "/lib/modules/${kver}/modules.load"
 
-	cd -
+	tell_kmsg "Finished loading kernel modules"
 }
 
 abm_map_partitions() {
@@ -473,6 +503,11 @@ mountroot() {
 	# list of possible userdata partition names
 	partlist="userdata UDA DATAFS USERDATA"
 
+	# Storage and USB drivers are modules on GKI, load them before anything
+	# (including local-premount and the ABM mapping) looks for block devices
+	load_kernel_modules
+	udevadm settle
+
 	pre_mountroot
 
 	[ "$quiet" != "y" ] && log_begin_msg "Running /scripts/local-premount"
@@ -483,13 +518,6 @@ mountroot() {
 
 	# Put all of this script's output into /dev/kmsg
 	exec &>/dev/kmsg
-
-	load_kernel_modules
-	tell_kmsg "Finished loading kernel modules"
-	sleep 1
-
-	# busybox mdev -s
-	# udevadm trigger
 
 	# Mount root
 	#
@@ -508,7 +536,7 @@ mountroot() {
 	done
 
 	# On systems with A/B partition layout, current slot is provided via cmdline parameter.
-	ab_slot_suffix=$(grep -o 'androidboot\.slot_suffix=..' /proc/cmdline | tail -1 | cut -d "=" -f2)
+	ab_slot_suffix=$(get_slot_suffix)
 	if [ -z "$path" ] && [ ! -z "$ab_slot_suffix" ] ; then
 		tell_kmsg "Searching for A/B data partition on slot $ab_slot_suffix."
 
