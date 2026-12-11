@@ -41,5 +41,9 @@ SD-less, file-backed algiz layout.
   (Build host must target aarch64: run on an arm64 builder, or swap the native
   gcc for `aarch64-linux-gnu-gcc` with static libs.)
 
+- `scripts/panic/telnet` — panic shell over NCM (the GKI kernel has no
+  RNDIS) on whichever UDC the platform registers, with the mtu3
+  controller forced into device mode first.
+
 `resize2fs`/`e2fsck` are already present in the base ramdisk (`sbin/`), so no
 extra binaries are needed for the grow step.
