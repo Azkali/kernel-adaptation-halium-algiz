@@ -19,9 +19,9 @@
 %define device_target_cpu aarch64
 
 # GKI android15-6.6 with the mt6877 config from the device module tree,
-# merged the same way as the UBports port
+# merged the same way as the UBports port, then our SailfishOS options
 %define defconfig gki_defconfig
-%define kernel_config_fragments kernel_device_modules-6.6/arch/arm64/configs/mgk_64_k66_defconfig kernel_device_modules-6.6/kernel/configs/mt6877_overlay.config kernel_device_modules-6.6/kernel/configs/sign.config linux/arch/arm64/configs/halium.config
+%define kernel_config_fragments kernel_device_modules-6.6/arch/arm64/configs/mgk_64_k66_defconfig kernel_device_modules-6.6/kernel/configs/mt6877_overlay.config kernel_device_modules-6.6/kernel/configs/sign.config linux/arch/arm64/configs/halium.config sfos-algiz.config
 %define kernel_env KCONFIG_EXT_PREFIX=../kernel_device_modules-6.6/ DEVICE_MODULES_REL_DIR=../kernel_device_modules-6.6 DEVICE_MODULES_PATH='$(srctree)/$(DEVICE_MODULES_REL_DIR)' DEVCIE_MODULES_INCLUDE='-I$(DEVICE_MODULES_PATH)/include' TARGET_BUILD_VARIANT=userdebug
 
 # Linux kernel source directory, objects next to it for the module trees
